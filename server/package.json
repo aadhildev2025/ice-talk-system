@@ -5,7 +5,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon --watch src --ignore data/ src/server.js",
+    "dev": "node --watch --watch-path=src src/server.js",
     "seed": "node src/seed.js"
   },
   "dependencies": {
@@ -19,6 +19,6 @@
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.9"
+    "nodemon": "^3.1.14"
   }
 }

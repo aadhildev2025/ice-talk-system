@@ -128,8 +128,6 @@ app.use(async (req, res, next) => {
     req.path.startsWith('/reports') ||
     req.path.startsWith('/api/pos') ||
     req.path.startsWith('/pos') ||
-    req.path.startsWith('/api/orders') ||
-    req.path.startsWith('/orders') ||
     req.path.startsWith('/api/expenses') ||
     req.path.startsWith('/expenses') ||
     req.path.startsWith('/api/customers') ||

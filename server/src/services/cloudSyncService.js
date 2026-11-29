@@ -10,6 +10,8 @@ const {
   emitPrepTaskUpdated,
 } = require('../socket');
 
+const validDepts = ['KITCHEN', 'JUICE', 'BUN', 'OTHER', 'NONE'];
+
 // Helper: Sanitize order document for MongoDB schema
 const sanitizeOrderForMongo = (ord) => {
   const isOid = (v) => mongoose.isValidObjectId(v);
@@ -23,17 +25,20 @@ const sanitizeOrderForMongo = (ord) => {
     channelOrderRef: ord.channelOrderRef || '',
     waiterId: isOid(ord.waiterId) ? ord.waiterId : undefined,
     waiterNameSnapshot: ord.waiterNameSnapshot || ord.waiterName || 'Staff',
-    items: (ord.items || []).map((it) => ({
-      menuItemId: isOid(it.menuItemId) ? it.menuItemId : undefined,
-      name: it.name || 'Item',
-      portion: it.portion || 'Portion',
-      quantity: Number(it.quantity) || 1,
-      price: Number(it.price) || 0,
-      department: it.department || 'KITCHEN',
-      category: it.category || '',
-      specialInstructions: it.specialInstructions || '',
-      preparationStatus: it.preparationStatus || 'PENDING',
-    })),
+    items: (ord.items || []).map((it) => {
+      const d = (it.department || '').toUpperCase();
+      return {
+        menuItemId: isOid(it.menuItemId) ? it.menuItemId : undefined,
+        name: it.name || 'Item',
+        portion: it.portion || 'Portion',
+        quantity: Number(it.quantity) || 1,
+        price: Number(it.price) || 0,
+        department: validDepts.includes(d) ? d : 'KITCHEN',
+        category: it.category || '',
+        specialInstructions: it.specialInstructions || '',
+        preparationStatus: it.preparationStatus || 'PENDING',
+      };
+    }),
     subtotal: Number(ord.subtotal) || 0,
     tax: Number(ord.tax) || 0,
     discount: Number(ord.discount) || 0,
@@ -57,6 +62,14 @@ const sanitizeOrderForMongo = (ord) => {
 
 // Push an order to MongoDB Atlas
 const pushOrderToCloud = async (order) => {
+  if (!mongoose.connection || mongoose.connection.readyState < 1) {
+    try {
+      const connectDB = require('../config/db');
+      await connectDB();
+    } catch (_) {
+      return null;
+    }
+  }
   if (!mongoose.connection || mongoose.connection.readyState < 1) return null;
   try {
     const sanitized = sanitizeOrderForMongo(order);
@@ -111,6 +124,14 @@ const updateOrderStatusInCloud = async (orderIdOrNumber, statusUpdates) => {
 let isSyncing = false;
 const syncOrdersFromCloud = async () => {
   if (isSyncing) return;
+  if (!mongoose.connection || mongoose.connection.readyState < 1) {
+    try {
+      const connectDB = require('../config/db');
+      await connectDB();
+    } catch (_) {
+      return;
+    }
+  }
   if (!mongoose.connection || mongoose.connection.readyState < 1) return;
 
   isSyncing = true;
