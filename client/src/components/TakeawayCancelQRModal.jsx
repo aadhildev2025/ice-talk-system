@@ -76,7 +76,8 @@ const TakeawayCancelQRModal = ({ isOpen, order, onClose, onCancelled }) => {
 
     const checkStatus = async () => {
       try {
-        const res = await axios.get(`/api/orders/${orderId}/cancel-status?token=${qrData.token}`);
+        const num = order.orderNumber || '';
+        const res = await axios.get(`/api/orders/${orderId}/cancel-status?token=${qrData.token}&orderNumber=${num}`);
         if (res.data?.isCancelled) {
           triggerSuccess();
         }

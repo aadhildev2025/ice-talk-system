@@ -35,7 +35,7 @@ const SuperAdminCancelScanner = () => {
     user?.username === 'superadmin' ||
     user?.username === 'dsuper';
 
-  const [authPassword, setAuthPassword] = useState('');
+  const [authPassword, setAuthPassword] = useState('0000');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -237,17 +237,20 @@ const SuperAdminCancelScanner = () => {
     setSubmitting(true);
     setResultState(null);
     try {
+      const pinToUse = authPassword.trim() || '0000';
       const payload = {
         orderId: targetOrder._id,
         orderNumber: targetOrder.orderNumber,
         token: targetOrder.token || paramToken,
         reason: cancelReason || 'Takeaway order cancelled via Super Admin QR scan',
-        superAdminPassword: authPassword || 'superadmin123',
+        superAdminPassword: pinToUse,
       };
 
       const res = await axios.post('/api/orders/authorize-cancel', payload, {
         headers: {
-          'x-superadmin-password': authPassword || 'superadmin123',
+          'x-superadmin-password': pinToUse,
+          'x-superadmin-pin': pinToUse,
+          'x-cancel-code': pinToUse,
         },
       });
 
@@ -302,8 +305,163 @@ const SuperAdminCancelScanner = () => {
 
       {/* Main Body */}
       <main className="flex-1 max-w-lg w-full mx-auto p-4 space-y-4">
-        {/* Step A: Super Admin Authentication Guard */}
-        {!isSuperAdmin && (
+        {/* Scanned Result Banner */}
+        {resultState && (
+          <div
+            className={`p-5 rounded-3xl border shadow-2xl text-center space-y-3 animate-fadeIn ${
+              resultState.success
+                ? 'bg-gradient-to-b from-[#122417] to-[#141419] border-emerald-500/80 ring-2 ring-emerald-500/30'
+                : 'bg-[#1F1214] border-rose-500/60'
+            }`}
+          >
+            <div
+              className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto text-2xl font-black ${
+                resultState.success
+                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50'
+                  : 'bg-rose-500/20 text-rose-400 border border-rose-500/50'
+              }`}
+            >
+              {resultState.success ? <CheckCircle2 className="w-8 h-8" /> : <XCircle className="w-8 h-8" />}
+            </div>
+            <div>
+              <h3 className="text-base font-black text-white">
+                {resultState.success ? 'Takeaway Cancellation Approved!' : 'Cancellation Failed'}
+              </h3>
+              <p className="text-xs text-neutral-300 mt-1">{resultState.message}</p>
+            </div>
+            {resultState.success && (
+              <button
+                onClick={() => {
+                  setTargetOrder(null);
+                  setResultState(null);
+                }}
+                className="px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg uppercase tracking-wider"
+              >
+                Scan Next Order
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Target Order Card ready to be Cancelled */}
+        {targetOrder && !resultState?.success && (
+          <div className="bg-[#141419] border border-orange-500/40 rounded-3xl p-5 shadow-2xl space-y-4 animate-fadeIn">
+            <div className="flex items-center justify-between border-b border-[#24242E] pb-3">
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-orange-500 animate-ping"></span>
+                <span className="font-black text-lg text-white font-display">
+                  Takeaway Order #{targetOrder.orderNumber}
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/40">
+                Awaiting Approval
+              </span>
+            </div>
+
+            {/* Amount Highlight */}
+            <div className="bg-[#1C1C24] border border-[#2B2B38] rounded-2xl p-4 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Order Total</p>
+                <p className="text-2xl font-black text-[#FF6B00] font-display">
+                  Rs. {(targetOrder.total || 0).toLocaleString()}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Channel</p>
+                <p className="text-xs font-bold text-white bg-neutral-800 px-2 py-0.5 rounded mt-0.5">
+                  {targetOrder.tableNameSnapshot || 'Takeaway'}
+                </p>
+              </div>
+            </div>
+
+            {/* Items Preview if available */}
+            {targetOrder.items && targetOrder.items.length > 0 && (
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
+                  Items ({targetOrder.items.length})
+                </p>
+                {targetOrder.items.map((it, idx) => (
+                  <div
+                    key={idx}
+                    className="flex justify-between items-center text-xs p-2 rounded-xl bg-[#1C1C24] border border-[#282834]"
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="w-5 h-5 rounded bg-neutral-800 text-neutral-300 font-bold text-[10px] flex items-center justify-center shrink-0">
+                        {it.quantity}x
+                      </span>
+                      <span className="font-bold text-white truncate">{it.name}</span>
+                      {it.portion && it.portion !== 'Portion' && (
+                        <span className="text-[9px] text-orange-400 bg-orange-500/10 px-1 rounded">
+                          {it.portion}
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-bold text-neutral-300 text-xs shrink-0">
+                      Rs. {(it.total || it.price * it.quantity).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Super Admin Security PIN Verification */}
+            <div>
+              <label className="text-[11px] font-bold text-neutral-400 block mb-1">
+                Super Admin Master PIN / Password
+              </label>
+              <input
+                type="password"
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder="Enter Master PIN (0000)"
+                className="w-full bg-[#1C1C24] border border-[#2B2B38] focus:border-rose-500 rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-500 outline-none font-mono"
+              />
+            </div>
+
+            {/* Reason Input */}
+            <div>
+              <label className="text-[11px] font-bold text-neutral-400 block mb-1">
+                Cancellation Reason
+              </label>
+              <input
+                type="text"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Reason (e.g. Customer cancelled, changed mind)"
+                className="w-full bg-[#1C1C24] border border-[#2B2B38] focus:border-rose-500 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none"
+              />
+            </div>
+
+            {/* Action Buttons */}
+            <div className="pt-2 flex flex-col gap-2">
+              <button
+                onClick={handleAuthorizeCancellation}
+                disabled={submitting}
+                className="w-full bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-black py-3.5 rounded-2xl text-xs uppercase tracking-wider shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2 active:scale-[0.99] transition-all disabled:opacity-50"
+              >
+                {submitting ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <ShieldAlert className="w-4 h-4" />
+                    <span>Authorize & Cancel Takeaway Order</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                onClick={() => setTargetOrder(null)}
+                disabled={submitting}
+                className="w-full py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white text-xs font-bold transition-colors"
+              >
+                Cancel & Return to Scanner
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Step A: Super Admin Authentication Guard (Only if NOT scanning an order and not logged in) */}
+        {!targetOrder && !isSuperAdmin && (
           <div className="bg-[#141419] border border-purple-500/40 rounded-3xl p-6 shadow-2xl space-y-4 text-center">
             <div className="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-500/50 flex items-center justify-center text-purple-400 mx-auto">
               <Lock className="w-7 h-7" />
@@ -355,152 +513,8 @@ const SuperAdminCancelScanner = () => {
           </div>
         )}
 
-        {/* Step B: Authenticated View */}
-        {isSuperAdmin && (
-          <>
-            {/* Scanned Result Banner */}
-            {resultState && (
-              <div
-                className={`p-5 rounded-3xl border shadow-2xl text-center space-y-3 animate-fadeIn ${
-                  resultState.success
-                    ? 'bg-gradient-to-b from-[#122417] to-[#141419] border-emerald-500/80 ring-2 ring-emerald-500/30'
-                    : 'bg-[#1F1214] border-rose-500/60'
-                }`}
-              >
-                <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto text-2xl font-black ${
-                    resultState.success
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50'
-                      : 'bg-rose-500/20 text-rose-400 border border-rose-500/50'
-                  }`}
-                >
-                  {resultState.success ? <CheckCircle2 className="w-8 h-8" /> : <XCircle className="w-8 h-8" />}
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-white">
-                    {resultState.success ? 'Takeaway Cancellation Approved!' : 'Cancellation Failed'}
-                  </h3>
-                  <p className="text-xs text-neutral-300 mt-1">{resultState.message}</p>
-                </div>
-                {resultState.success && (
-                  <button
-                    onClick={() => {
-                      setTargetOrder(null);
-                      setResultState(null);
-                    }}
-                    className="px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg uppercase tracking-wider"
-                  >
-                    Scan Next Order
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Target Order Card ready to be Cancelled */}
-            {targetOrder && !resultState?.success && (
-              <div className="bg-[#141419] border border-orange-500/40 rounded-3xl p-5 shadow-2xl space-y-4 animate-fadeIn">
-                <div className="flex items-center justify-between border-b border-[#24242E] pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-orange-500 animate-ping"></span>
-                    <span className="font-black text-lg text-white font-display">
-                      Takeaway Order #{targetOrder.orderNumber}
-                    </span>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/40">
-                    Awaiting Approval
-                  </span>
-                </div>
-
-                {/* Amount Highlight */}
-                <div className="bg-[#1C1C24] border border-[#2B2B38] rounded-2xl p-4 flex items-center justify-between">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Order Total</p>
-                    <p className="text-2xl font-black text-[#FF6B00] font-display">
-                      Rs. {(targetOrder.total || 0).toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Channel</p>
-                    <p className="text-xs font-bold text-white bg-neutral-800 px-2 py-0.5 rounded mt-0.5">
-                      {targetOrder.tableNameSnapshot || 'Takeaway'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Items Preview if available */}
-                {targetOrder.items && targetOrder.items.length > 0 && (
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                    <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
-                      Items ({targetOrder.items.length})
-                    </p>
-                    {targetOrder.items.map((it, idx) => (
-                      <div
-                        key={idx}
-                        className="flex justify-between items-center text-xs p-2 rounded-xl bg-[#1C1C24] border border-[#282834]"
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <span className="w-5 h-5 rounded bg-neutral-800 text-neutral-300 font-bold text-[10px] flex items-center justify-center shrink-0">
-                            {it.quantity}x
-                          </span>
-                          <span className="font-bold text-white truncate">{it.name}</span>
-                          {it.portion && it.portion !== 'Portion' && (
-                            <span className="text-[9px] text-orange-400 bg-orange-500/10 px-1 rounded">
-                              {it.portion}
-                            </span>
-                          )}
-                        </div>
-                        <span className="font-bold text-neutral-300 text-xs shrink-0">
-                          Rs. {(it.total || it.price * it.quantity).toLocaleString()}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Reason Input */}
-                <div>
-                  <label className="text-[11px] font-bold text-neutral-400 block mb-1">
-                    Cancellation Reason
-                  </label>
-                  <input
-                    type="text"
-                    value={cancelReason}
-                    onChange={(e) => setCancelReason(e.target.value)}
-                    placeholder="Reason (e.g. Customer cancelled, changed mind)"
-                    className="w-full bg-[#1C1C24] border border-[#2B2B38] focus:border-rose-500 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none"
-                  />
-                </div>
-
-                {/* Action Buttons */}
-                <div className="pt-2 flex flex-col gap-2">
-                  <button
-                    onClick={handleAuthorizeCancellation}
-                    disabled={submitting}
-                    className="w-full bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-black py-3.5 rounded-2xl text-xs uppercase tracking-wider shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2 active:scale-[0.99] transition-all disabled:opacity-50"
-                  >
-                    {submitting ? (
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <>
-                        <ShieldAlert className="w-4 h-4" />
-                        <span>Authorize & Cancel Takeaway Order</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={() => setTargetOrder(null)}
-                    disabled={submitting}
-                    className="w-full py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white text-xs font-bold transition-colors"
-                  >
-                    Cancel & Return to Scanner
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Camera QR Viewfinder */}
-            {!targetOrder && (
+        {/* Camera QR Viewfinder (Only when authenticated and no active target order) */}
+        {!targetOrder && isSuperAdmin && (
               <div className="bg-[#141419] border border-[#24242E] rounded-3xl p-5 shadow-2xl space-y-4 text-center">
                 <div className="relative overflow-hidden rounded-2xl bg-black border border-[#2B2B38] aspect-square flex items-center justify-center">
                   {cameraActive ? (
@@ -583,8 +597,6 @@ const SuperAdminCancelScanner = () => {
                 </div>
               </div>
             )}
-          </>
-        )}
       </main>
     </div>
   );

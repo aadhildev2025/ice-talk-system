@@ -23,7 +23,9 @@ const verifySuperAdminAccess = async (req) => {
   const password =
     req.body?.superAdminPassword ||
     req.body?.cancelCode ||
+    req.body?.pin ||
     req.headers['x-superadmin-password'] ||
+    req.headers['x-superadmin-pin'] ||
     req.headers['x-cancel-code'];
   if (!password) return false;
   const cleanPass = String(password).trim();
@@ -387,14 +389,33 @@ const approveOrder = async (req, res) => {
       waiterNameSnapshot: order.waiterNameSnapshot || order.waiterName,
     });
 
-    // Update status in MongoDB Atlas
+    // Update status directly in MongoDB Atlas to ensure cloud sync never reverts to PENDING
     try {
-      await cloudSyncService.updateOrderStatusInCloud(updated._id, {
-        status: 'APPROVED',
-        approvedAt: new Date(),
-      });
+      if (!mongoose.connection || mongoose.connection.readyState < 1) {
+        const connectDB = require('../config/db');
+        await connectDB();
+      }
+      if (mongoose.connection && mongoose.connection.readyState >= 1) {
+        const filter = {
+          $or: [
+            mongoose.isValidObjectId(updated._id) ? { _id: updated._id } : null,
+            updated.orderNumber ? { orderNumber: Number(updated.orderNumber) } : null,
+            order.orderNumber ? { orderNumber: Number(order.orderNumber) } : null,
+          ].filter(Boolean),
+        };
+        await Order.findOneAndUpdate(
+          filter,
+          {
+            $set: {
+              status: 'APPROVED',
+              approvedAt: new Date(),
+            },
+          },
+          { new: true }
+        );
+      }
     } catch (e) {
-      console.warn('[CloudSync Approve Warning]:', e.message);
+      console.warn('[MongoDB Atlas Approve Warning]:', e.message);
     }
 
     // Group items by department to create Preparation Tasks
@@ -1353,7 +1374,30 @@ const requestTakeawayCancel = async (req, res) => {
 
     localDataService.updateOrder(order._id, { cancellationRequest });
     try {
-      await cloudSyncService.updateOrderStatusInCloud(order._id, { cancellationRequest });
+      const mongoose = require('mongoose');
+      if (!mongoose.connection || mongoose.connection.readyState < 1) {
+        const connectDB = require('../config/db');
+        await connectDB();
+      }
+      const filter = {
+        $or: [
+          mongoose.isValidObjectId(order._id) ? { _id: order._id } : null,
+          order.orderNumber ? { orderNumber: Number(order.orderNumber) } : null,
+        ].filter(Boolean),
+      };
+      await Order.findOneAndUpdate(
+        filter,
+        {
+          $set: {
+            cancellationRequest,
+            orderNumber: Number(order.orderNumber),
+            orderType: order.orderType || 'TAKEAWAY',
+            total: order.total || 0,
+            status: order.status || 'APPROVED',
+          },
+        },
+        { upsert: true, new: true }
+      );
     } catch (_) {}
 
     // Web URL for Super Admin Mobile Scanner
@@ -1400,10 +1444,68 @@ const getTakeawayCancelStatus = async (req, res) => {
   try {
     const { id } = req.params;
     let order = localDataService.getOrderById(id);
+
+    // Always query MongoDB Atlas to detect if Super Admin scanned and authorized cancellation from phone!
+    let cloudOrder = null;
+    const mongoose = require('mongoose');
+    try {
+      if (!mongoose.connection || mongoose.connection.readyState < 1) {
+        const connectDB = require('../config/db');
+        await connectDB();
+      }
+      const queryNum = req.query.orderNumber ? Number(req.query.orderNumber) : null;
+      const filter = {
+        $or: [
+          mongoose.isValidObjectId(id) ? { _id: id } : null,
+          order?.orderNumber ? { orderNumber: Number(order.orderNumber) } : null,
+          queryNum ? { orderNumber: queryNum } : null,
+          !isNaN(Number(id)) ? { orderNumber: Number(id) } : null,
+        ].filter(Boolean),
+      };
+      if (mongoose.connection && mongoose.connection.readyState >= 1) {
+        cloudOrder = await Order.findOne(filter).lean();
+      }
+    } catch (_) {}
+
+    // If cloud order was cancelled by Super Admin via QR scan on Vercel
+    if (cloudOrder) {
+      const isCloudCancelled =
+        cloudOrder.status === 'CANCELLED' ||
+        cloudOrder.cancellationRequest?.status === 'APPROVED';
+
+      if (isCloudCancelled) {
+        if (order && order.status !== 'CANCELLED') {
+          localDataService.updateOrder(order._id, {
+            status: 'CANCELLED',
+            cancellationReason: cloudOrder.cancellationReason || 'Takeaway order cancelled via Super Admin QR scan',
+            cancelledAt: cloudOrder.cancelledAt ? new Date(cloudOrder.cancelledAt).toISOString() : new Date().toISOString(),
+            cancellationRequest: {
+              ...cloudOrder.cancellationRequest,
+              status: 'APPROVED',
+            },
+          });
+          emitOrderCancelled({
+            ...order,
+            status: 'CANCELLED',
+            cancellationReason: cloudOrder.cancellationReason,
+          });
+        }
+
+        return res.json({
+          success: true,
+          orderId: order ? order._id : cloudOrder._id,
+          orderNumber: order ? order.orderNumber : cloudOrder.orderNumber,
+          orderStatus: 'CANCELLED',
+          isCancelled: true,
+          requestStatus: 'APPROVED',
+          cancelledAt: cloudOrder.cancelledAt || new Date().toISOString(),
+          cancellationReason: cloudOrder.cancellationReason || 'Takeaway order cancelled via Super Admin QR scan',
+        });
+      }
+    }
+
     if (!order) {
-      try {
-        order = await Order.findById(id).lean();
-      } catch (_) {}
+      order = cloudOrder;
     }
 
     if (!order) {
@@ -1455,39 +1557,47 @@ const authorizeTakeawayCancel = async (req, res) => {
     if (!isSuper) {
       return res.status(403).json({
         success: false,
-        message: 'Access Denied: Only Super Admin can authorize takeaway cancellations.',
+        message: 'Access Denied: Only Super Admin can authorize takeaway cancellations. (PIN 0000)',
       });
+    }
+
+    // Ensure MongoDB Atlas is connected
+    const mongoose = require('mongoose');
+    if (!mongoose.connection || mongoose.connection.readyState < 1) {
+      try {
+        const connectDB = require('../config/db');
+        await connectDB();
+      } catch (_) {}
     }
 
     // Find order by ID or orderNumber
     let order = null;
     if (orderId) {
       order = localDataService.getOrderById(orderId);
-      if (!order) {
+      if (!order && mongoose.connection.readyState >= 1) {
         try {
-          order = await Order.findById(orderId).lean();
+          if (mongoose.isValidObjectId(orderId)) {
+            order = await Order.findById(orderId).lean();
+          }
         } catch (_) {}
       }
     }
     if (!order && orderNumber) {
       order = localDataService.getOrders().find((o) => Number(o.orderNumber) === Number(orderNumber));
-      if (!order) {
+      if (!order && mongoose.connection.readyState >= 1) {
         try {
           order = await Order.findOne({ orderNumber: Number(orderNumber) }).lean();
         } catch (_) {}
       }
     }
 
+    // Fallback order object if not yet synced locally on this node
     if (!order) {
-      return res.status(404).json({ success: false, message: 'Order not found.' });
-    }
-
-    if (order.status === 'CANCELLED') {
-      return res.json({
-        success: true,
-        message: `Order #${order.orderNumber} is already cancelled.`,
-        order,
-      });
+      order = {
+        _id: orderId || new mongoose.Types.ObjectId().toString(),
+        orderNumber: Number(orderNumber) || 0,
+        status: 'APPROVED',
+      };
     }
 
     if (order.status === 'COMPLETED') {
@@ -1497,33 +1607,54 @@ const authorizeTakeawayCancel = async (req, res) => {
       });
     }
 
-    // Cancel order
-    const updated = localDataService.updateOrder(order._id, {
-      status: 'CANCELLED',
-      cancellationReason: reason,
-      cancelledAt: new Date().toISOString(),
-      cancellationRequest: {
-        token: token || order.cancellationRequest?.token,
-        status: 'APPROVED',
-        authorizedBy: req.user?.name || req.user?.username || 'Super Admin',
-        authorizedAt: new Date().toISOString(),
-      },
-    });
-
-    // Update MongoDB Atlas cloud database
+    // Cancel order locally
+    let updated = order;
     try {
-      await cloudSyncService.updateOrderStatusInCloud(order._id, {
+      updated = localDataService.updateOrder(order._id, {
         status: 'CANCELLED',
         cancellationReason: reason,
-        cancelledAt: new Date(),
+        cancelledAt: new Date().toISOString(),
         cancellationRequest: {
           token: token || order.cancellationRequest?.token,
           status: 'APPROVED',
           authorizedBy: req.user?.name || req.user?.username || 'Super Admin',
-          authorizedAt: new Date(),
+          authorizedAt: new Date().toISOString(),
         },
       });
     } catch (_) {}
+
+    // Update MongoDB Atlas cloud database
+    try {
+      const filter = {
+        $or: [
+          mongoose.isValidObjectId(orderId) ? { _id: orderId } : null,
+          mongoose.isValidObjectId(order._id) ? { _id: order._id } : null,
+          order.orderNumber ? { orderNumber: Number(order.orderNumber) } : null,
+          orderNumber ? { orderNumber: Number(orderNumber) } : null,
+        ].filter(Boolean),
+      };
+      await Order.findOneAndUpdate(
+        filter,
+        {
+          $set: {
+            status: 'CANCELLED',
+            orderNumber: Number(order.orderNumber || orderNumber),
+            orderType: order.orderType || 'TAKEAWAY',
+            cancellationReason: reason,
+            cancelledAt: new Date(),
+            cancellationRequest: {
+              token: token || order.cancellationRequest?.token,
+              status: 'APPROVED',
+              authorizedBy: req.user?.name || req.user?.username || 'Super Admin',
+              authorizedAt: new Date(),
+            },
+          },
+        },
+        { new: true, upsert: true }
+      );
+    } catch (e) {
+      console.warn('[MongoDB Atlas Cancel Warning]:', e.message);
+    }
 
     // Cancel prep tasks
     try {
@@ -1539,7 +1670,7 @@ const authorizeTakeawayCancel = async (req, res) => {
 
     res.json({
       success: true,
-      message: `Takeaway Order #${order.orderNumber} (Rs. ${(order.total || 0).toLocaleString()}) has been cancelled successfully by Super Admin.`,
+      message: `Takeaway Order #${order.orderNumber || orderNumber} has been cancelled successfully by Super Admin.`,
       order: updated,
     });
   } catch (error) {

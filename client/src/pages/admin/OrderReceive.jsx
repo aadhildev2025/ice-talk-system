@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useSocket } from '../../context/SocketContext';
 import { usePrinter } from '../../context/PrinterContext';
@@ -23,6 +23,8 @@ const OrderReceive = () => {
   const [selectedOrderDetails, setSelectedOrderDetails] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
+  const processedOrdersRef = useRef(new Set());
+
   const { socket } = useSocket();
   const { printPreparationSlip } = usePrinter();
 
@@ -30,7 +32,13 @@ const OrderReceive = () => {
     try {
       const res = await axios.get('/api/orders?status=PENDING');
       if (res.data.success) {
-        setPendingOrders(res.data.orders);
+        const strictlyPending = (res.data.orders || []).filter(
+          (o) =>
+            o.status === 'PENDING' &&
+            !processedOrdersRef.current.has(String(o._id)) &&
+            !processedOrdersRef.current.has(String(o.orderNumber))
+        );
+        setPendingOrders(strictlyPending);
       }
     } catch (err) {
       console.error('Error fetching pending orders:', err);
@@ -45,23 +53,60 @@ const OrderReceive = () => {
     // Auto-polling interval for cloud sync
     const pollInterval = setInterval(() => {
       fetchPendingOrders();
-    }, 4000);
+    }, 3000);
 
     if (socket) {
       socket.on('order:created', (order) => {
-        setPendingOrders((prev) => [order, ...prev.filter((o) => o._id !== order._id)]);
+        setPendingOrders((prev) => [order, ...prev.filter((o) => String(o._id) !== String(order?._id) && Number(o.orderNumber) !== Number(order?.orderNumber))]);
       });
 
-      socket.on('order:approved', ({ order }) => {
-        setPendingOrders((prev) => prev.filter((o) => o._id !== order._id));
+      socket.on('order:approved', (payload) => {
+        const approvedOrd = payload?.order || payload;
+        const targetId = String(approvedOrd?._id || approvedOrd?.orderId || '');
+        const targetNum = Number(approvedOrd?.orderNumber);
+        if (targetId) processedOrdersRef.current.add(targetId);
+        if (targetNum) processedOrdersRef.current.add(String(targetNum));
+        setPendingOrders((prev) =>
+          prev.filter(
+            (o) =>
+              !(
+                (targetId && String(o._id) === targetId) ||
+                (targetNum && Number(o.orderNumber) === targetNum)
+              )
+          )
+        );
       });
 
       socket.on('order:rejected', (order) => {
-        setPendingOrders((prev) => prev.filter((o) => o._id !== order._id));
+        const targetId = String(order?._id || '');
+        const targetNum = Number(order?.orderNumber);
+        if (targetId) processedOrdersRef.current.add(targetId);
+        if (targetNum) processedOrdersRef.current.add(String(targetNum));
+        setPendingOrders((prev) =>
+          prev.filter(
+            (o) =>
+              !(
+                (targetId && String(o._id) === targetId) ||
+                (targetNum && Number(o.orderNumber) === targetNum)
+              )
+          )
+        );
       });
 
       socket.on('order:cancelled', (order) => {
-        setPendingOrders((prev) => prev.filter((o) => o._id !== order._id));
+        const targetId = String(order?._id || '');
+        const targetNum = Number(order?.orderNumber);
+        if (targetId) processedOrdersRef.current.add(targetId);
+        if (targetNum) processedOrdersRef.current.add(String(targetNum));
+        setPendingOrders((prev) =>
+          prev.filter(
+            (o) =>
+              !(
+                (targetId && String(o._id) === targetId) ||
+                (targetNum && Number(o.orderNumber) === targetNum)
+              )
+          )
+        );
       });
     }
 
@@ -79,10 +124,21 @@ const OrderReceive = () => {
   // Approve order: status -> APPROVED, creates preparation tasks, automatically triggers short order slip printing
   const handleApprove = async (order) => {
     setActionLoading(true);
+    const targetId = String(order._id);
+    const targetNum = Number(order.orderNumber);
+    processedOrdersRef.current.add(targetId);
+    if (targetNum) processedOrdersRef.current.add(String(targetNum));
+
+    // Optimistically remove from pending list immediately
+    setPendingOrders((prev) =>
+      prev.filter(
+        (o) =>
+          String(o._id) !== targetId && Number(o.orderNumber) !== targetNum
+      )
+    );
     try {
       const res = await axios.post(`/api/orders/${order._id}/approve`);
       if (res.data.success) {
-        setPendingOrders((prev) => prev.filter((o) => o._id !== order._id));
         if (selectedOrderDetails?._id === order._id) {
           setSelectedOrderDetails(null);
         }

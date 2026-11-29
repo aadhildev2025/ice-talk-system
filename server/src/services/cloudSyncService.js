@@ -96,11 +96,39 @@ const pushOrderToCloud = async (order) => {
 
 // Update order status in MongoDB Atlas
 const updateOrderStatusInCloud = async (orderIdOrNumber, statusUpdates) => {
+  if (!mongoose.connection || mongoose.connection.readyState < 1) {
+    try {
+      const connectDB = require('../config/db');
+      await connectDB();
+    } catch (_) {
+      return null;
+    }
+  }
   if (!mongoose.connection || mongoose.connection.readyState < 1) return null;
   try {
-    const filter = mongoose.isValidObjectId(orderIdOrNumber)
-      ? { _id: orderIdOrNumber }
-      : { orderNumber: Number(orderIdOrNumber) };
+    let orderId = null;
+    let orderNumber = null;
+    if (typeof orderIdOrNumber === 'object' && orderIdOrNumber !== null) {
+      orderId = orderIdOrNumber._id || orderIdOrNumber.id;
+      orderNumber = orderIdOrNumber.orderNumber;
+    } else if (mongoose.isValidObjectId(orderIdOrNumber)) {
+      orderId = String(orderIdOrNumber);
+    } else if (!isNaN(Number(orderIdOrNumber)) && Number(orderIdOrNumber) > 0) {
+      orderNumber = Number(orderIdOrNumber);
+    } else {
+      orderId = String(orderIdOrNumber);
+    }
+
+    const orConditions = [];
+    if (orderId && mongoose.isValidObjectId(orderId)) {
+      orConditions.push({ _id: new mongoose.Types.ObjectId(orderId) });
+    }
+    if (orderNumber && !isNaN(Number(orderNumber))) {
+      orConditions.push({ orderNumber: Number(orderNumber) });
+    }
+    if (orConditions.length === 0) return null;
+
+    const filter = orConditions.length === 1 ? orConditions[0] : { $or: orConditions };
 
     const updateDoc = { ...statusUpdates };
     if (updateDoc.approvedAt && typeof updateDoc.approvedAt === 'string') {
@@ -223,6 +251,13 @@ const syncOrdersFromCloud = async () => {
               rejectionReason: cloudOrd.rejectionReason,
               cancellationReason: cloudOrd.cancellationReason,
             });
+            if (cloudOrd.status === 'CANCELLED') {
+              emitOrderCancelled({
+                ...localOrd,
+                status: 'CANCELLED',
+                cancellationReason: cloudOrd.cancellationReason,
+              });
+            }
           }
         }
       }
