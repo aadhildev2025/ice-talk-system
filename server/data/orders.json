@@ -1,5 +1,102 @@
 [
   {
+    "_id": "6b0e7a9134c62ba65ae932f0",
+    "orderNumber": 1121,
+    "orderType": "TAKEAWAY",
+    "tableId": null,
+    "tableName": "Takeaway",
+    "tableNameSnapshot": "Takeaway",
+    "waiterId": "usr_waiter",
+    "waiterName": "Waiter",
+    "waiterNameSnapshot": "Waiter",
+    "customerName": "",
+    "customerPhone": "",
+    "channelOrderRef": "",
+    "round": 1,
+    "status": "APPROVED",
+    "isSettled": false,
+    "items": [
+      {
+        "menuItemId": "6ae60a371edb4ec592d6cfe9",
+        "isGrocery": false,
+        "barcode": "",
+        "name": "EGB/LEMON 250ML",
+        "portion": "Standard",
+        "quantity": 1,
+        "price": 150,
+        "total": 150,
+        "department": "KITCHEN",
+        "category": "BEVERAGE",
+        "specialInstructions": "",
+        "preparationStatus": "PENDING"
+      }
+    ],
+    "subtotal": 150,
+    "total": 150,
+    "specialInstructions": "",
+    "priority": "NORMAL",
+    "isDemo": false,
+    "createdAt": "2026-12-01T07:43:13.386Z",
+    "updatedAt": "2026-12-01T07:44:40.585Z",
+    "approvedAt": "2026-12-01T07:43:51.989Z",
+    "cancellationRequest": {
+      "token": "cq_1796111080579_xqttel",
+      "requestedBy": "Super Admin (Owner)",
+      "requestedAt": "2026-12-01T07:44:40.579Z",
+      "expiresAt": "2026-12-01T07:59:40.579Z",
+      "status": "PENDING"
+    }
+  },
+  {
+    "_id": "6b0e79d6e6160343b38eb400",
+    "orderNumber": 1029,
+    "orderType": "TAKEAWAY",
+    "tableId": null,
+    "tableName": "Takeaway",
+    "tableNameSnapshot": "Takeaway",
+    "waiterId": null,
+    "waiterName": "Waiter",
+    "waiterNameSnapshot": "Waiter",
+    "customerName": "",
+    "customerPhone": "",
+    "channelOrderRef": "",
+    "round": 1,
+    "status": "CANCELLED",
+    "isSettled": false,
+    "items": [
+      {
+        "menuItemId": "6ae609621edb4ec592d6cf74",
+        "isGrocery": false,
+        "barcode": "",
+        "name": "SOFT DRINK 250ML",
+        "portion": "Standard",
+        "quantity": 1,
+        "price": 120,
+        "total": 120,
+        "department": "KITCHEN",
+        "category": "BEVERAGE",
+        "specialInstructions": "",
+        "preparationStatus": "PENDING"
+      }
+    ],
+    "subtotal": 120,
+    "total": 120,
+    "specialInstructions": "",
+    "priority": "NORMAL",
+    "isDemo": false,
+    "createdAt": "2026-12-01T07:40:06.085Z",
+    "updatedAt": "2026-12-01T07:41:55.787Z",
+    "approvedAt": "2026-12-01T07:40:30.153Z",
+    "cancellationRequest": {
+      "token": "cq_1796110849574_zs9kw9",
+      "status": "APPROVED",
+      "authorizedBy": "Super Admin",
+      "authorizedAt": "2026-12-01T07:41:55.780Z"
+    },
+    "cancellationReason": "Takeaway cancelled directly via Super Admin password",
+    "cancelledAt": "2026-12-01T07:41:55.780Z"
+  },
+  {
     "_id": "6abfdadfa3d1a95dd695620f",
     "orderNumber": 1017,
     "orderType": "DINE_IN",
@@ -213,7 +310,7 @@
     "customerPhone": "",
     "channelOrderRef": "",
     "round": 1,
-    "status": "APPROVED",
+    "status": "CANCELLED",
     "isSettled": false,
     "items": [
       {
@@ -237,7 +334,16 @@
     "priority": "NORMAL",
     "isDemo": false,
     "createdAt": "2026-11-23T07:01:41.414Z",
-    "updatedAt": "2026-11-29T17:11:12.696Z"
+    "updatedAt": "2026-12-01T07:42:22.817Z",
+    "cancellationRequest": {
+      "token": "cq_1796110938527_4b6lmd",
+      "status": "APPROVED",
+      "authorizedBy": "Super Admin",
+      "authorizedAt": "2026-12-01T07:42:22.645Z"
+    },
+    "cancellationReason": "Takeaway cancelled directly via Super Admin password",
+    "cancelledAt": "2026-12-01T07:42:22.645Z",
+    "rejectionReason": ""
   },
   {
     "_id": "6b040bf4b3951557ec3b0ebf",
@@ -333,7 +439,7 @@
     "customerPhone": "",
     "channelOrderRef": "",
     "round": 1,
-    "status": "APPROVED",
+    "status": "CANCELLED",
     "isSettled": false,
     "items": [
       {
@@ -357,7 +463,15 @@
     "priority": "NORMAL",
     "isDemo": false,
     "createdAt": "2026-11-23T09:50:58.843Z",
-    "updatedAt": "2026-11-29T17:11:12.686Z"
+    "updatedAt": "2026-12-01T07:42:14.686Z",
+    "cancellationRequest": {
+      "token": "cq_1796110931772_7lngkm",
+      "status": "APPROVED",
+      "authorizedBy": "Super Admin",
+      "authorizedAt": "2026-12-01T07:42:14.684Z"
+    },
+    "cancellationReason": "Takeaway cancelled directly via Super Admin password",
+    "cancelledAt": "2026-12-01T07:42:14.684Z"
   },
   {
     "_id": "6b0c5c1805f8d6536f5a43c7",
@@ -373,7 +487,7 @@
     "customerPhone": "",
     "channelOrderRef": "",
     "round": 1,
-    "status": "PENDING",
+    "status": "CANCELLED",
     "isSettled": false,
     "items": [
       {
@@ -397,7 +511,16 @@
     "priority": "NORMAL",
     "isDemo": false,
     "createdAt": "2026-11-29T17:08:40.900Z",
-    "updatedAt": "2026-11-29T17:11:12.682Z"
+    "updatedAt": "2026-12-01T07:42:08.180Z",
+    "rejectionReason": "",
+    "cancellationReason": "Takeaway cancelled directly via Super Admin password",
+    "cancellationRequest": {
+      "token": "cq_1796110921659_ffauwv",
+      "status": "APPROVED",
+      "authorizedBy": "Super Admin",
+      "authorizedAt": "2026-12-01T07:42:08.178Z"
+    },
+    "cancelledAt": "2026-12-01T07:42:08.178Z"
   },
   {
     "_id": "ord_1795028470493_lulbgt",
@@ -413,7 +536,7 @@
     "customerPhone": "",
     "channelOrderRef": "",
     "round": 1,
-    "status": "APPROVED",
+    "status": "CANCELLED",
     "isSettled": false,
     "items": [
       {
@@ -437,7 +560,15 @@
     "priority": "NORMAL",
     "isDemo": false,
     "createdAt": "2026-11-18T19:01:10.493Z",
-    "updatedAt": "2026-11-18T19:01:10.493Z"
+    "updatedAt": "2026-12-01T07:42:30.265Z",
+    "cancellationRequest": {
+      "token": "cq_1796110947707_0eml6s",
+      "status": "APPROVED",
+      "authorizedBy": "Super Admin",
+      "authorizedAt": "2026-12-01T07:42:30.264Z"
+    },
+    "cancellationReason": "Takeaway cancelled directly via Super Admin password",
+    "cancelledAt": "2026-12-01T07:42:30.264Z"
   },
   {
     "_id": "ord_1795028470440_b55l5y",
@@ -508,7 +639,7 @@
     "customerPhone": "",
     "channelOrderRef": "",
     "round": 1,
-    "status": "APPROVED",
+    "status": "CANCELLED",
     "isSettled": false,
     "items": [
       {
@@ -532,7 +663,16 @@
     "priority": "NORMAL",
     "isDemo": false,
     "createdAt": "2026-10-23T04:37:55.619Z",
-    "updatedAt": "2026-10-23T04:37:55.619Z"
+    "updatedAt": "2026-12-01T07:42:37.002Z",
+    "cancellationRequest": {
+      "token": "cq_1796110953498_5n9ws5",
+      "status": "APPROVED",
+      "authorizedBy": "Super Admin",
+      "authorizedAt": "2026-12-01T07:42:36.815Z"
+    },
+    "cancellationReason": "Takeaway cancelled directly via Super Admin password",
+    "cancelledAt": "2026-12-01T07:42:36.815Z",
+    "rejectionReason": ""
   },
   {
     "_id": "ord_1791786011718_l31hjs",

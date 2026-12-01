@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import jsQR from 'jsqr';
 import { useAuth } from '../../context/AuthContext';
 import {
   ShieldAlert,
@@ -49,6 +50,7 @@ const SuperAdminCancelScanner = () => {
   const [facingMode, setFacingMode] = useState('environment'); // 'environment' | 'user'
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const canvasRef = useRef(null);
 
   // Active target order to cancel
   const [targetOrder, setTargetOrder] = useState(null);
@@ -187,18 +189,40 @@ const SuperAdminCancelScanner = () => {
     }
 
     const checkFrame = async () => {
+      const video = videoRef.current;
       if (
         cameraActive &&
-        videoRef.current &&
-        videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA &&
-        detector
+        video &&
+        video.readyState >= video.HAVE_CURRENT_DATA &&
+        video.videoWidth > 0 &&
+        video.videoHeight > 0
       ) {
         try {
-          const codes = await detector.detect(videoRef.current);
-          if (codes && codes.length > 0) {
-            const rawVal = codes[0].rawValue;
-            handleScannedUrl(rawVal);
-            return;
+          if (detector) {
+            const codes = await detector.detect(video);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              handleScannedUrl(codes[0].rawValue);
+              return;
+            }
+          }
+          // Universal fallback (iOS Safari, Firefox, Chrome, etc.) via jsQR
+          if (!canvasRef.current) {
+            canvasRef.current = document.createElement('canvas');
+          }
+          const canvas = canvasRef.current;
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const qrResult = jsQR(imageData.data, imageData.width, imageData.height, {
+              inversionAttempts: 'attemptBoth',
+            });
+            if (qrResult && qrResult.data) {
+              handleScannedUrl(qrResult.data);
+              return;
+            }
           }
         } catch (_) {}
       }
@@ -521,6 +545,7 @@ const SuperAdminCancelScanner = () => {
                     <>
                       <video
                         ref={videoRef}
+                        autoPlay
                         playsInline
                         muted
                         className="w-full h-full object-cover"
@@ -575,7 +600,7 @@ const SuperAdminCancelScanner = () => {
                       e.preventDefault();
                       const val = manualSearchVal.trim();
                       if (!val) return;
-                      handleScanSuccess(val);
+                      handleScannedUrl(val);
                     }}
                     className="flex gap-2"
                   >

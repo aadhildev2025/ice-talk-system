@@ -1385,19 +1385,31 @@ const requestTakeawayCancel = async (req, res) => {
           order.orderNumber ? { orderNumber: Number(order.orderNumber) } : null,
         ].filter(Boolean),
       };
-      await Order.findOneAndUpdate(
-        filter,
-        {
-          $set: {
-            cancellationRequest,
-            orderNumber: Number(order.orderNumber),
-            orderType: order.orderType || 'TAKEAWAY',
-            total: order.total || 0,
-            status: order.status || 'APPROVED',
+      const existingCloud = await Order.findOne(filter).lean();
+      if (existingCloud) {
+        await Order.findByIdAndUpdate(existingCloud._id, {
+          $set: { cancellationRequest },
+        });
+      } else if (order.orderNumber) {
+        await Order.findOneAndUpdate(
+          { orderNumber: Number(order.orderNumber) },
+          {
+            $set: {
+              cancellationRequest,
+              orderType: order.orderType || 'TAKEAWAY',
+              total: order.total || 0,
+              status: order.status || 'APPROVED',
+            },
+            $setOnInsert: {
+              tableNameSnapshot: order.tableNameSnapshot || order.tableName || 'Takeaway',
+              waiterNameSnapshot: order.waiterNameSnapshot || order.waiterName || 'Staff',
+              subtotal: order.subtotal || order.total || 0,
+              items: [],
+            },
           },
-        },
-        { upsert: true, new: true }
-      );
+          { upsert: true, new: true }
+        );
+      }
     } catch (_) {}
 
     // Web URL for Super Admin Mobile Scanner
@@ -1633,25 +1645,38 @@ const authorizeTakeawayCancel = async (req, res) => {
           orderNumber ? { orderNumber: Number(orderNumber) } : null,
         ].filter(Boolean),
       };
-      await Order.findOneAndUpdate(
-        filter,
-        {
-          $set: {
-            status: 'CANCELLED',
-            orderNumber: Number(order.orderNumber || orderNumber),
-            orderType: order.orderType || 'TAKEAWAY',
-            cancellationReason: reason,
-            cancelledAt: new Date(),
-            cancellationRequest: {
-              token: token || order.cancellationRequest?.token,
-              status: 'APPROVED',
-              authorizedBy: req.user?.name || req.user?.username || 'Super Admin',
-              authorizedAt: new Date(),
+      const cancelPayload = {
+        status: 'CANCELLED',
+        orderNumber: Number(order.orderNumber || orderNumber),
+        orderType: order.orderType || 'TAKEAWAY',
+        cancellationReason: reason,
+        cancelledAt: new Date(),
+        cancellationRequest: {
+          token: token || order.cancellationRequest?.token,
+          status: 'APPROVED',
+          authorizedBy: req.user?.name || req.user?.username || 'Super Admin',
+          authorizedAt: new Date(),
+        },
+      };
+      const existingCloud = await Order.findOne(filter).lean();
+      if (existingCloud) {
+        await Order.findByIdAndUpdate(existingCloud._id, { $set: cancelPayload }, { new: true });
+      } else if (cancelPayload.orderNumber) {
+        await Order.findOneAndUpdate(
+          { orderNumber: cancelPayload.orderNumber },
+          {
+            $set: cancelPayload,
+            $setOnInsert: {
+              tableNameSnapshot: 'Takeaway',
+              waiterNameSnapshot: 'Staff',
+              subtotal: 0,
+              total: 0,
+              items: [],
             },
           },
-        },
-        { new: true, upsert: true }
-      );
+          { new: true, upsert: true }
+        );
+      }
     } catch (e) {
       console.warn('[MongoDB Atlas Cancel Warning]:', e.message);
     }

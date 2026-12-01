@@ -20,6 +20,8 @@ import {
   Wallet,
   Menu,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
   Printer,
   QrCode,
 } from 'lucide-react';
@@ -29,6 +31,7 @@ import { useAuth } from '../../context/AuthContext';
 const AdminLayout = () => {
   const { isSuperAdmin, isAdmin, isDsuper, isCashier, isWaiter, user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
   const [preparingCount, setPreparingCount] = useState(0);
   const [readyCount, setReadyCount] = useState(0);
@@ -145,18 +148,58 @@ const AdminLayout = () => {
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="w-12 h-12 rounded-full bg-[#FF6B00] text-white shadow-lg flex items-center justify-center border-2 border-white/20"
+            title={sidebarOpen ? 'Close Sidebar' : 'Open Sidebar'}
           >
             {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
 
+        {/* Desktop reopen sidebar button (visible only when sidebar is closed) */}
+        {!desktopSidebarOpen && (
+          <button
+            type="button"
+            onClick={() => setDesktopSidebarOpen(true)}
+            className="hidden lg:flex fixed bottom-5 left-5 z-40 items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#1C1C24] hover:bg-[#FF6B00] text-white border border-[#2B2B38] hover:border-[#FF6B00] shadow-xl text-xs font-bold transition-all"
+            title="Open Sidebar"
+          >
+            <PanelLeftOpen className="w-4 h-4" />
+            <span>Menu</span>
+          </button>
+        )}
+
+        {/* Mobile backdrop */}
+        {sidebarOpen && (
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden fixed inset-0 z-20 bg-black/60 backdrop-blur-xs"
+          />
+        )}
+
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-30 w-64 bg-[#141418] border-r border-[#24242E] transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:h-full flex flex-col justify-between ${
+          className={`fixed inset-y-0 left-0 z-30 w-64 bg-[#141418] border-r border-[#24242E] transform transition-all duration-200 ease-in-out lg:static lg:h-full flex flex-col justify-between ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
+          } ${desktopSidebarOpen ? 'lg:translate-x-0' : 'lg:hidden'}`}
         >
-          <div className="p-4 space-y-6 overflow-y-auto">
+          <div className="p-4 space-y-4 overflow-y-auto">
+            {/* Sidebar Header with Close Button */}
+            <div className="flex items-center justify-between pb-1">
+              <span className="text-[11px] font-black uppercase tracking-wider text-neutral-400">
+                Navigation
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSidebarOpen(false);
+                  setDesktopSidebarOpen(false);
+                }}
+                className="p-1.5 rounded-lg bg-[#1C1C24] hover:bg-[#252530] text-neutral-400 hover:text-white border border-[#2B2B38] transition-colors"
+                title="Close Sidebar"
+              >
+                <PanelLeftClose className="w-4 h-4 hidden lg:block" />
+                <X className="w-4 h-4 lg:hidden" />
+              </button>
+            </div>
             {/* Live Status Mini Card */}
             <div className="bg-[#1C1C24] p-3 rounded-2xl border border-[#2B2B38] space-y-2">
               <div className="flex justify-between items-center text-xs font-semibold text-neutral-400">

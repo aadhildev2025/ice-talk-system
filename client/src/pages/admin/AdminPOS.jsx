@@ -2393,13 +2393,13 @@ const AdminPOS = () => {
                   const totalInCart = itemCartItems.reduce((sum, i) => sum + i.quantity, 0);
                   const isOut = !item.isAvailable;
 
-                  const normalPrice = item.portionPrices?.normal;
-                  const portionPrice = item.portionPrices?.portion;
-                  const fullPrice = item.portionPrices?.full;
-                  const halfPrice = item.portionPrices?.half;
-                  const quarterPrice = item.portionPrices?.quarter;
-                  const withCheesePrice = item.portionPrices?.withCheese;
-                  const withoutCheesePrice = item.portionPrices?.withoutCheese;
+                  const normalPrice = Number(item.portionPrices?.normal) || 0;
+                  const portionPrice = Number(item.portionPrices?.portion) || 0;
+                  const fullPrice = Number(item.portionPrices?.full) || 0;
+                  const halfPrice = Number(item.portionPrices?.half) || 0;
+                  const quarterPrice = Number(item.portionPrices?.quarter) || 0;
+                  const withCheesePrice = Number(item.portionPrices?.withCheese) || 0;
+                  const withoutCheesePrice = Number(item.portionPrices?.withoutCheese) || 0;
 
                   return (
                     <div
@@ -2440,7 +2440,7 @@ const AdminPOS = () => {
                         {item.hasPortions ? (
                           <div className="space-y-1.5">
                             <div className="grid grid-cols-2 gap-1.5">
-                              {normalPrice && (
+                              {normalPrice > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => handleAddToCart(item, 'Normal', normalPrice)}
@@ -2465,7 +2465,7 @@ const AdminPOS = () => {
                                 </button>
                               )}
 
-                              {portionPrice && !normalPrice && (
+                              {portionPrice > 0 && !normalPrice && (
                                 <button
                                   type="button"
                                   onClick={() => handleAddToCart(item, 'Portion', portionPrice)}
@@ -2490,7 +2490,7 @@ const AdminPOS = () => {
                                 </button>
                               )}
 
-                              {fullPrice && (
+                              {fullPrice > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => handleAddToCart(item, 'Full', fullPrice)}
@@ -2515,7 +2515,7 @@ const AdminPOS = () => {
                                 </button>
                               )}
 
-                              {halfPrice && (
+                              {halfPrice > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => handleAddToCart(item, 'Half', halfPrice)}
@@ -2540,7 +2540,7 @@ const AdminPOS = () => {
                                 </button>
                               )}
 
-                              {quarterPrice && (
+                              {quarterPrice > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => handleAddToCart(item, 'Quarter', quarterPrice)}
@@ -2555,7 +2555,7 @@ const AdminPOS = () => {
                                 </button>
                               )}
 
-                              {withCheesePrice && (
+                              {withCheesePrice > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => handleAddToCart(item, 'With Cheese', withCheesePrice)}
@@ -2570,7 +2570,7 @@ const AdminPOS = () => {
                                 </button>
                               )}
 
-                              {withoutCheesePrice && (
+                              {withoutCheesePrice > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => handleAddToCart(item, 'Without Cheese', withoutCheesePrice)}

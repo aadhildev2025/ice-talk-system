@@ -98,6 +98,15 @@ const WaiterMenu = () => {
     }
   }, [tables, selectedTableId]);
 
+  // Auto-close "Order Placed!" modal after 2 seconds
+  useEffect(() => {
+    if (!orderSuccess) return;
+    const timer = setTimeout(() => {
+      setOrderSuccess(null);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [orderSuccess]);
+
   // Handle Escape key to close drawer and modals
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -477,13 +486,13 @@ const WaiterMenu = () => {
               const itemCartItems = cart.filter((i) => i.menuItemId === item._id);
               const totalInCart = itemCartItems.reduce((acc, i) => acc + i.quantity, 0);
 
-              const normalPrice = item.portionPrices?.normal;
-              const portionPrice = item.portionPrices?.portion;
-              const fullPrice = item.portionPrices?.full;
-              const halfPrice = item.portionPrices?.half;
-              const quarterPrice = item.portionPrices?.quarter;
-              const withCheesePrice = item.portionPrices?.withCheese;
-              const withoutCheesePrice = item.portionPrices?.withoutCheese;
+              const normalPrice = Number(item.portionPrices?.normal) || 0;
+              const portionPrice = Number(item.portionPrices?.portion) || 0;
+              const fullPrice = Number(item.portionPrices?.full) || 0;
+              const halfPrice = Number(item.portionPrices?.half) || 0;
+              const quarterPrice = Number(item.portionPrices?.quarter) || 0;
+              const withCheesePrice = Number(item.portionPrices?.withCheese) || 0;
+              const withoutCheesePrice = Number(item.portionPrices?.withoutCheese) || 0;
 
               return (
                 <div
@@ -539,7 +548,7 @@ const WaiterMenu = () => {
                       /* Multi-portion Buttons: Normal, Full, Half */
                       <div className="space-y-1.5">
                         <div className="grid grid-cols-2 gap-1.5">
-                          {normalPrice && (
+                          {normalPrice > 0 && (
                             <button
                               type="button"
                               onClick={() => handleAddToCart(item, 'Normal', normalPrice)}
@@ -564,7 +573,7 @@ const WaiterMenu = () => {
                             </button>
                           )}
 
-                          {portionPrice && !normalPrice && (
+                          {portionPrice > 0 && !normalPrice && (
                             <button
                               type="button"
                               onClick={() => handleAddToCart(item, 'Portion', portionPrice)}
@@ -589,7 +598,7 @@ const WaiterMenu = () => {
                             </button>
                           )}
 
-                          {fullPrice && (
+                          {fullPrice > 0 && (
                             <button
                               type="button"
                               onClick={() => handleAddToCart(item, 'Full', fullPrice)}
@@ -614,7 +623,7 @@ const WaiterMenu = () => {
                             </button>
                           )}
 
-                          {halfPrice && (
+                          {halfPrice > 0 && (
                             <button
                               type="button"
                               onClick={() => handleAddToCart(item, 'Half', halfPrice)}
@@ -639,7 +648,7 @@ const WaiterMenu = () => {
                             </button>
                           )}
 
-                          {quarterPrice && (
+                          {quarterPrice > 0 && (
                             <button
                               type="button"
                               onClick={() => handleAddToCart(item, 'Quarter', quarterPrice)}
@@ -654,7 +663,7 @@ const WaiterMenu = () => {
                             </button>
                           )}
 
-                          {withCheesePrice && (
+                          {withCheesePrice > 0 && (
                             <button
                               type="button"
                               onClick={() => handleAddToCart(item, 'With Cheese', withCheesePrice)}
@@ -669,7 +678,7 @@ const WaiterMenu = () => {
                             </button>
                           )}
 
-                          {withoutCheesePrice && (
+                          {withoutCheesePrice > 0 && (
                             <button
                               type="button"
                               onClick={() => handleAddToCart(item, 'Without Cheese', withoutCheesePrice)}

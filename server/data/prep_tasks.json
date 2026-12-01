@@ -1,5 +1,51 @@
 [
   {
+    "_id": "task_1796111032052_9byduy",
+    "orderId": "6b0e7a9134c62ba65ae932f0",
+    "orderNumber": 1121,
+    "orderType": "TAKEAWAY",
+    "tableId": null,
+    "tableNameSnapshot": "Takeaway",
+    "department": "KITCHEN",
+    "items": [
+      {
+        "menuItemId": "6ae60a371edb4ec592d6cfe9",
+        "name": "EGB/LEMON 250ML",
+        "quantity": 1,
+        "category": "BEVERAGE",
+        "specialInstructions": "",
+        "isReady": false
+      }
+    ],
+    "status": "PENDING",
+    "specialInstructions": "",
+    "createdAt": "2026-12-01T07:43:52.052Z",
+    "updatedAt": "2026-12-01T07:43:52.052Z"
+  },
+  {
+    "_id": "task_1796110830218_i5t2je",
+    "orderId": "6b0e79d6e6160343b38eb400",
+    "orderNumber": 1029,
+    "orderType": "TAKEAWAY",
+    "tableId": null,
+    "tableNameSnapshot": "Takeaway",
+    "department": "KITCHEN",
+    "items": [
+      {
+        "menuItemId": "6ae609621edb4ec592d6cf74",
+        "name": "SOFT DRINK 250ML",
+        "quantity": 1,
+        "category": "BEVERAGE",
+        "specialInstructions": "",
+        "isReady": false
+      }
+    ],
+    "status": "CANCELLED",
+    "specialInstructions": "",
+    "createdAt": "2026-12-01T07:40:30.218Z",
+    "updatedAt": "2026-12-01T07:41:55.846Z"
+  },
+  {
     "_id": "task_1795028470496_xelayg",
     "orderId": "ord_1795028470493_lulbgt",
     "orderNumber": 1120,
@@ -20,7 +66,7 @@
     "status": "CANCELLED",
     "specialInstructions": "",
     "createdAt": "2026-11-18T19:01:10.496Z",
-    "updatedAt": "2026-11-22T13:57:00.827Z"
+    "updatedAt": "2026-12-01T07:42:30.345Z"
   },
   {
     "_id": "task_1795028470487_28nxgi",
@@ -86,10 +132,10 @@
         "isReady": false
       }
     ],
-    "status": "PENDING",
+    "status": "CANCELLED",
     "specialInstructions": "",
     "createdAt": "2026-10-23T04:37:55.623Z",
-    "updatedAt": "2026-10-23T04:37:55.623Z"
+    "updatedAt": "2026-12-01T07:42:36.878Z"
   },
   {
     "_id": "task_1792662130702_36zb3t",
