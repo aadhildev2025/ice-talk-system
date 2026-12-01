@@ -2,6 +2,15 @@ const fs = require('fs');
 const path = require('path');
 
 const getDataDir = () => {
+  // 0. Vercel serverless environment (filesystem is read-only except /tmp)
+  if (process.env.VERCEL || process.env.NOW_REGION) {
+    const tmpDir = '/tmp/ice-talk-data';
+    if (!fs.existsSync(tmpDir)) {
+      try { fs.mkdirSync(tmpDir, { recursive: true }); } catch {}
+    }
+    return tmpDir;
+  }
+
   // 1. Portable Executable directory if launched via portable exe
   if (process.env.PORTABLE_EXECUTABLE_DIR) {
     const portableData = path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'ice-talk-data');

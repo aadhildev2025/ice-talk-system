@@ -1,5 +1,28 @@
 [
   {
+    "_id": "task_1796115550421_bjkja7",
+    "orderId": "6b0e8bfa256237e98bbda575",
+    "orderNumber": 1125,
+    "orderType": "TAKEAWAY",
+    "tableId": null,
+    "tableNameSnapshot": "Takeaway",
+    "department": "KITCHEN",
+    "items": [
+      {
+        "menuItemId": "6ae609621edb4ec592d6cf74",
+        "name": "SOFT DRINK 250ML",
+        "quantity": 1,
+        "category": "BEVERAGE",
+        "specialInstructions": "",
+        "isReady": false
+      }
+    ],
+    "status": "PENDING",
+    "specialInstructions": "",
+    "createdAt": "2026-12-01T08:59:10.421Z",
+    "updatedAt": "2026-12-01T08:59:10.421Z"
+  },
+  {
     "_id": "task_1796111032052_9byduy",
     "orderId": "6b0e7a9134c62ba65ae932f0",
     "orderNumber": 1121,

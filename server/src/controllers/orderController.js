@@ -367,7 +367,18 @@ const createOrder = async (req, res) => {
 // @access  Private (Admin)
 const approveOrder = async (req, res) => {
   try {
-    const order = localDataService.getOrderById(req.params.id);
+    let order = localDataService.getOrderById(req.params.id);
+    if (!order && mongoose.isValidObjectId(req.params.id)) {
+      try {
+        const cloudOrd = await Order.findById(req.params.id).lean();
+        if (cloudOrd) {
+          order = localDataService.saveOrder({
+            ...cloudOrd,
+            _id: String(cloudOrd._id),
+          });
+        }
+      } catch (_) {}
+    }
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
@@ -473,7 +484,18 @@ const approveOrder = async (req, res) => {
 const rejectOrder = async (req, res) => {
   try {
     const { reason } = req.body;
-    const order = localDataService.getOrderById(req.params.id);
+    let order = localDataService.getOrderById(req.params.id);
+    if (!order && mongoose.isValidObjectId(req.params.id)) {
+      try {
+        const cloudOrd = await Order.findById(req.params.id).lean();
+        if (cloudOrd) {
+          order = localDataService.saveOrder({
+            ...cloudOrd,
+            _id: String(cloudOrd._id),
+          });
+        }
+      } catch (_) {}
+    }
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
@@ -1130,7 +1152,12 @@ const getOrders = async (req, res) => {
 // @access  Private (Staff)
 const getOrderById = async (req, res) => {
   try {
-    const order = localDataService.getOrderById(req.params.id);
+    let order = localDataService.getOrderById(req.params.id);
+    if (!order && mongoose.isValidObjectId(req.params.id)) {
+      try {
+        order = await Order.findById(req.params.id).lean();
+      } catch (_) {}
+    }
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
