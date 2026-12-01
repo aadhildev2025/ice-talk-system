@@ -240,7 +240,7 @@ const SuperAdminCancelScanner = () => {
     };
   }, [cameraActive]);
 
-  const handleScannedUrl = (scannedText) => {
+  const handleScannedUrl = async (scannedText) => {
     stopCamera();
     try {
       const url = new URL(scannedText);
@@ -248,6 +248,23 @@ const SuperAdminCancelScanner = () => {
       const num = url.searchParams.get('orderNumber');
       const tok = url.searchParams.get('token');
       const amt = url.searchParams.get('amount');
+      if (isSuperAdmin && (id || num) && tok) {
+        setTargetOrder({
+          _id: id || '',
+          orderNumber: num || 'Takeaway',
+          total: Number(amt) || 0,
+          tableNameSnapshot: 'Takeaway',
+          orderType: 'TAKEAWAY',
+          token: tok,
+          items: [],
+        });
+        await executeAuthorizeCancellation({
+          _id: id || '',
+          orderNumber: num || '',
+          token: tok,
+        });
+        return;
+      }
       loadOrderDetails(id, num, tok, amt);
     } catch (_) {
       // If raw token or ID was scanned
@@ -256,16 +273,16 @@ const SuperAdminCancelScanner = () => {
   };
 
   // 4. Authorize Takeaway Order Cancellation
-  const handleAuthorizeCancellation = async () => {
-    if (!targetOrder) return;
+  const executeAuthorizeCancellation = async (orderObj) => {
+    if (!orderObj) return;
     setSubmitting(true);
     setResultState(null);
     try {
       const pinToUse = authPassword.trim() || '0000';
       const payload = {
-        orderId: targetOrder._id,
-        orderNumber: targetOrder.orderNumber,
-        token: targetOrder.token || paramToken,
+        orderId: orderObj._id,
+        orderNumber: orderObj.orderNumber,
+        token: orderObj.token || paramToken,
         reason: cancelReason || 'Takeaway order cancelled via Super Admin QR scan',
         superAdminPassword: pinToUse,
       };
@@ -282,7 +299,7 @@ const SuperAdminCancelScanner = () => {
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
         setResultState({
           success: true,
-          message: res.data.message || `Order #${targetOrder.orderNumber} successfully cancelled!`,
+          message: res.data.message || `Order #${orderObj.orderNumber} successfully cancelled!`,
         });
       } else {
         setResultState({
@@ -298,6 +315,10 @@ const SuperAdminCancelScanner = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleAuthorizeCancellation = async () => {
+    await executeAuthorizeCancellation(targetOrder);
   };
 
   return (

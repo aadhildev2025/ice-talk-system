@@ -24,7 +24,7 @@ const getTableActiveOrders = async (req, res) => {
 
     const allOrders = localDataService.getOrders({ tableId });
     const activeOrders = allOrders.filter(
-      (o) => !o.isSettled && !['CANCELLED', 'REJECTED'].includes(o.status)
+      (o) => !o.isSettled && ['APPROVED', 'PREPARING', 'READY'].includes(o.status)
     );
 
     activeOrders.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
@@ -75,7 +75,7 @@ const getChannelActiveOrders = async (req, res) => {
     const allOrders = localDataService.getOrders();
 
     let active = allOrders.filter(
-      (o) => !o.isSettled && ['PENDING', 'APPROVED', 'PREPARING', 'READY'].includes(o.status)
+      (o) => !o.isSettled && ['APPROVED', 'PREPARING', 'READY'].includes(o.status)
     );
 
     if (orderType && orderType !== 'ALL') {

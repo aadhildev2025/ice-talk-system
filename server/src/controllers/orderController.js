@@ -1455,7 +1455,11 @@ const requestTakeawayCancel = async (req, res) => {
 const getTakeawayCancelStatus = async (req, res) => {
   try {
     const { id } = req.params;
+    const queryNum = req.query.orderNumber ? Number(req.query.orderNumber) : null;
     let order = localDataService.getOrderById(id);
+    if (!order && queryNum) {
+      order = localDataService.getOrders().find((o) => Number(o.orderNumber) === queryNum);
+    }
 
     // Always query MongoDB Atlas to detect if Super Admin scanned and authorized cancellation from phone!
     let cloudOrder = null;
@@ -1465,7 +1469,6 @@ const getTakeawayCancelStatus = async (req, res) => {
         const connectDB = require('../config/db');
         await connectDB();
       }
-      const queryNum = req.query.orderNumber ? Number(req.query.orderNumber) : null;
       const filter = {
         $or: [
           mongoose.isValidObjectId(id) ? { _id: id } : null,
