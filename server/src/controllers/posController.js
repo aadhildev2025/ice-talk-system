@@ -22,6 +22,13 @@ const getTableActiveOrders = async (req, res) => {
       table = { _id: tableId, name: `Table ${tableId}` };
     }
 
+    try {
+      await Promise.race([
+        cloudSyncService.syncOrdersFromCloud(),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
+    } catch (_) {}
+
     const allOrders = localDataService.getOrders({ tableId });
     const activeOrders = allOrders.filter(
       (o) => !o.isSettled && ['APPROVED', 'PREPARING', 'READY'].includes(o.status)
@@ -72,6 +79,12 @@ const getTableActiveOrders = async (req, res) => {
 const getChannelActiveOrders = async (req, res) => {
   try {
     const { orderType } = req.query;
+    try {
+      await Promise.race([
+        cloudSyncService.syncOrdersFromCloud(),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
+    } catch (_) {}
     const allOrders = localDataService.getOrders();
 
     let active = allOrders.filter(
@@ -163,7 +176,14 @@ const settleTable = async (req, res) => {
         table = await Table.findById(tableId);
       } catch {}
       tableNameSnapshot = table ? table.name : `Table ${tableId}`;
-      const allOrders = localDataService.getOrders({ tableId });
+      try {
+      await Promise.race([
+        cloudSyncService.syncOrdersFromCloud(),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
+    } catch (_) {}
+
+    const allOrders = localDataService.getOrders({ tableId });
       orders = allOrders.filter(
         (o) => !o.isSettled && !['CANCELLED', 'REJECTED'].includes(o.status)
       );

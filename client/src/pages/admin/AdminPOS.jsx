@@ -300,7 +300,10 @@ const AdminPOS = () => {
       const typeParam = activeChannel === 'DINE_IN' ? '' : `?orderType=${activeChannel}`;
       const res = await axios.get(`/api/pos/channel-orders${typeParam}`);
       if (res.data.success) {
-        setChannelOrders(res.data.orders);
+        const approvedOnly = (res.data.orders || []).filter(
+          (o) => !['PENDING', 'CANCELLED', 'REJECTED', 'COMPLETED'].includes(o.status)
+        );
+        setChannelOrders(approvedOnly);
       }
     } catch (err) {
       console.error('Error fetching channel orders:', err);
@@ -3571,6 +3574,8 @@ const AdminPOS = () => {
               setEditingOrderItems([]);
             }
             setTakeawayQRModalOrder(null);
+            fetchChannelOrders();
+            fetchTables();
           }}
         />
       )}

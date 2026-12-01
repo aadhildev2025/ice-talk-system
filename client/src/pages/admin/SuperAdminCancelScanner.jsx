@@ -51,6 +51,7 @@ const SuperAdminCancelScanner = () => {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const canvasRef = useRef(null);
+  const autoCancelledTokenRef = useRef(null);
 
   // Active target order to cancel
   const [targetOrder, setTargetOrder] = useState(null);
@@ -61,12 +62,30 @@ const SuperAdminCancelScanner = () => {
   const [submitting, setSubmitting] = useState(false);
   const [resultState, setResultState] = useState(null); // { success: true, message: '' } | { success: false, message: '' }
 
-  // 1. If URL has orderId or token, load the order directly
+  // 1. If URL has orderId or token, load the order directly (and auto-cancel if already logged in as Super Admin)
   useEffect(() => {
     if (paramOrderId || paramOrderNumber) {
-      loadOrderDetails(paramOrderId, paramOrderNumber, paramToken, paramAmount);
+      if (isSuperAdmin && paramToken && autoCancelledTokenRef.current !== paramToken) {
+        autoCancelledTokenRef.current = paramToken;
+        setTargetOrder({
+          _id: paramOrderId || '',
+          orderNumber: paramOrderNumber || 'Takeaway',
+          total: Number(paramAmount) || 0,
+          tableNameSnapshot: 'Takeaway',
+          orderType: 'TAKEAWAY',
+          token: paramToken,
+          items: [],
+        });
+        executeAuthorizeCancellation({
+          _id: paramOrderId || '',
+          orderNumber: paramOrderNumber || '',
+          token: paramToken,
+        });
+      } else {
+        loadOrderDetails(paramOrderId, paramOrderNumber, paramToken, paramAmount);
+      }
     }
-  }, [paramOrderId, paramOrderNumber, paramToken]);
+  }, [paramOrderId, paramOrderNumber, paramToken, isSuperAdmin]);
 
   const loadOrderDetails = async (id, orderNumber, token, amount) => {
     setLoadingOrder(true);
