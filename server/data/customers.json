@@ -1,19 +1,5 @@
 [
   {
-    "_id": "cust_01",
-    "name": "Mohamed Aadhil",
-    "phone": "0771234567",
-    "email": "aadhil@gmail.com",
-    "address": "No. 45, Main Street, Colombo",
-    "notes": "Regular takeaway, prefers chili paste",
-    "totalOrders": 12,
-    "totalSpent": 28500,
-    "isRegular": true,
-    "lastOrderDate": "2026-10-20T13:33:45.821Z",
-    "createdAt": "2026-09-20T13:33:45.821Z",
-    "updatedAt": "2026-10-20T13:33:45.821Z"
-  },
-  {
     "_id": "cust_02",
     "name": "Kasun Perera",
     "phone": "0719876543",

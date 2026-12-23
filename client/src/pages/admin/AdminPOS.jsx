@@ -327,11 +327,23 @@ const AdminPOS = () => {
     }
   };
 
+  const fetchCustomers = async () => {
+    try {
+      const res = await axios.get('/api/customers?limit=200');
+      if (res.data?.success) {
+        setCustomers(res.data.customers || []);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch customers for POS:', err);
+    }
+  };
+
   useEffect(() => {
     fetchMenuData();
     fetchTables();
     fetchChannelOrders();
     fetchWaiters();
+    fetchCustomers();
     fetchPendingCount();
     const pendingTimer = setInterval(fetchPendingCount, 4000);
 
@@ -1636,6 +1648,9 @@ const AdminPOS = () => {
         tax: checkoutVatAmount,
         specialNotesExtra: specialNotesExtraTotal,
         specialNoteCharges,
+        customerId: selectedCustomerId || undefined,
+        customerName: customerName ? customerName.trim() : undefined,
+        customerPhone: customerPhone ? customerPhone.trim() : undefined,
       };
 
       if (checkoutTarget === 'CART') {
@@ -2640,27 +2655,78 @@ const AdminPOS = () => {
 
             {/* Customer / Order Ref Input & Waiter Selection */}
             <div className="mt-2.5 mb-2.5 space-y-2 shrink-0">
-              <input
-                type="text"
-                placeholder={
-                  activeChannel === 'DINE_IN'
-                    ? `Dine-In Table: ${selectedTable?.name || 'No Table Selected'}`
-                    : activeChannel === 'UBEREATS'
-                    ? 'UberEats Order ID (e.g. #UB-9941)'
-                    : activeChannel === 'PICKME'
-                    ? 'PickMe Order ID (e.g. #PM-1234)'
-                    : 'Customer Name (Optional)'
-                }
-                value={activeChannel === 'DINE_IN' ? selectedTable?.name || '' : customerName || channelOrderRef}
-                disabled={activeChannel === 'DINE_IN'}
-                onChange={(e) => {
-                  setCustomerName(e.target.value);
-                  setChannelOrderRef(e.target.value);
-                }}
-                className={`w-full bg-[#1C1C24] border border-[#2A2A38] focus:border-[#FF6B00] rounded-xl px-3 text-xs text-white placeholder-neutral-500 outline-none font-medium ${
-                  isTouchMode ? 'py-2.5 text-sm' : 'py-2'
-                }`}
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder={
+                    activeChannel === 'DINE_IN'
+                      ? `Dine-In Table: ${selectedTable?.name || 'No Table Selected'}`
+                      : activeChannel === 'UBEREATS'
+                      ? 'UberEats Order ID (e.g. #UB-9941)'
+                      : activeChannel === 'PICKME'
+                      ? 'PickMe Order ID (e.g. #PM-1234)'
+                      : 'Search Customer Name or Phone (Optional)'
+                  }
+                  value={activeChannel === 'DINE_IN' ? selectedTable?.name || '' : customerName || channelOrderRef}
+                  disabled={activeChannel === 'DINE_IN'}
+                  onFocus={() => {
+                    if (activeChannel === 'TAKEAWAY' && customers.length > 0) {
+                      const q = (customerName || '').toLowerCase().trim();
+                      const matched = q
+                        ? customers.filter(
+                            (c) =>
+                              (c.name && c.name.toLowerCase().includes(q)) ||
+                              (c.phone && c.phone.includes(q))
+                          )
+                        : customers.slice(0, 8);
+                      setFilteredCustomers(matched);
+                      setShowCustomerDropdown(matched.length > 0);
+                    }
+                  }}
+                  onBlur={() => {
+                    setTimeout(() => setShowCustomerDropdown(false), 180);
+                  }}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (activeChannel === 'TAKEAWAY') {
+                      handleCustomerNameChange(val);
+                      setChannelOrderRef(val);
+                    } else {
+                      setCustomerName(val);
+                      setChannelOrderRef(val);
+                    }
+                  }}
+                  className={`w-full bg-[#1C1C24] border border-[#2A2A38] focus:border-[#FF6B00] rounded-xl px-3 text-xs text-white placeholder-neutral-500 outline-none font-medium ${
+                    isTouchMode ? 'py-2.5 text-sm' : 'py-2'
+                  }`}
+                />
+
+                {activeChannel === 'TAKEAWAY' && showCustomerDropdown && filteredCustomers.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-[#181820] border border-[#2F2F40] rounded-xl shadow-2xl max-h-52 overflow-y-auto divide-y divide-[#24242E]">
+                    {filteredCustomers.map((cust) => (
+                      <button
+                        key={cust._id}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleSelectCustomer(cust);
+                        }}
+                        className="w-full text-left px-3 py-2 hover:bg-[#252532] transition-colors flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white truncate">{cust.name}</p>
+                          {cust.phone && (
+                            <p className="text-[10px] text-orange-400 font-medium">{cust.phone}</p>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-neutral-400 shrink-0">
+                          {cust.totalOrders || 0} orders
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               {/* Waiter Selection Option */}
               <div className="relative">

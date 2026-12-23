@@ -616,6 +616,8 @@ const getSales = (filter = {}) => {
       (s) =>
         (s.saleNumber && s.saleNumber.toLowerCase().includes(q)) ||
         (s.tableNameSnapshot && s.tableNameSnapshot.toLowerCase().includes(q)) ||
+        (s.customerName && s.customerName.toLowerCase().includes(q)) ||
+        (s.customerPhone && s.customerPhone.toLowerCase().includes(q)) ||
         (s.orderNumbers && s.orderNumbers.some((num) => String(num).includes(q)))
     );
   }
@@ -636,6 +638,9 @@ const saveSale = (saleData) => {
     tableNameSnapshot: saleData.tableNameSnapshot || 'Dine-In',
     orderType: saleData.orderType || 'DINE_IN',
     orderNumbers: saleData.orderNumbers || [],
+    customerId: saleData.customerId || null,
+    customerName: saleData.customerName || '',
+    customerPhone: saleData.customerPhone || '',
     items: saleData.items || [],
     subtotal: saleData.subtotal || 0,
     discount: saleData.discount || 0,

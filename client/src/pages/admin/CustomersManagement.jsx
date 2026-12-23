@@ -14,6 +14,9 @@ import {
   MapPin,
   Edit,
   Trash2,
+  Receipt,
+  Calendar,
+  CreditCard,
 } from 'lucide-react';
 
 const CustomersManagement = () => {
@@ -33,6 +36,30 @@ const CustomersManagement = () => {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  // Customer Sales History Modal state
+  const [salesModalCustomer, setSalesModalCustomer] = useState(null);
+  const [customerSales, setCustomerSales] = useState([]);
+  const [salesTotalSpent, setSalesTotalSpent] = useState(0);
+  const [loadingSales, setLoadingSales] = useState(false);
+
+  const openCustomerSalesModal = async (cust) => {
+    setSalesModalCustomer(cust);
+    setCustomerSales([]);
+    setSalesTotalSpent(0);
+    setLoadingSales(true);
+    try {
+      const res = await axios.get(`/api/customers/${cust._id}/sales`);
+      if (res.data?.success) {
+        setCustomerSales(res.data.sales || []);
+        setSalesTotalSpent(res.data.totalSpent || 0);
+      }
+    } catch (err) {
+      console.error('Error fetching customer sales:', err);
+    } finally {
+      setLoadingSales(false);
+    }
+  };
 
   const fetchCustomers = async () => {
     try {
@@ -321,7 +348,12 @@ const CustomersManagement = () => {
                   </tr>
                 ) : (
                   filteredCustomers.map((cust) => (
-                    <tr key={cust._id} className="hover:bg-[#1C1C24]/60 transition-colors group">
+                    <tr
+                      key={cust._id}
+                      onClick={() => openCustomerSalesModal(cust)}
+                      className="hover:bg-[#1C1C24]/80 transition-colors group cursor-pointer"
+                      title={`Click to view all sales for ${cust.name}`}
+                    >
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-xl bg-[#242432] border border-[#323246] flex items-center justify-center font-bold text-orange-400 text-sm shrink-0">
@@ -352,6 +384,7 @@ const CustomersManagement = () => {
                           {cust.phone ? (
                             <a
                               href={`tel:${cust.phone}`}
+                              onClick={(e) => e.stopPropagation()}
                               className="text-xs text-orange-400 hover:underline flex items-center gap-1 font-medium"
                             >
                               <Phone className="w-3 h-3 text-neutral-400" />
@@ -398,8 +431,15 @@ const CustomersManagement = () => {
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5 opacity-90 group-hover:opacity-100">
+                          <button
+                            onClick={() => openCustomerSalesModal(cust)}
+                            className="p-1.5 rounded-lg bg-[#242432] hover:bg-emerald-500 hover:text-white text-emerald-400 transition-colors"
+                            title="View All Sales"
+                          >
+                            <Receipt className="w-3.5 h-3.5" />
+                          </button>
                           <button
                             onClick={() => openEditModal(cust)}
                             className="p-1.5 rounded-lg bg-[#242432] hover:bg-orange-500 hover:text-white text-neutral-300 transition-colors"
@@ -553,6 +593,111 @@ const CustomersManagement = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Customer Sales History Modal */}
+      {salesModalCustomer && (
+        <div
+          onClick={() => setSalesModalCustomer(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#141418] border border-[#2B2B38] rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+          >
+            <div className="p-4 sm:p-5 border-b border-[#24242E] flex items-center justify-between bg-[#181820] shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 font-black text-base">
+                  {salesModalCustomer.name ? salesModalCustomer.name.charAt(0).toUpperCase() : '?'}
+                </div>
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-white font-display flex items-center gap-2">
+                    <span>{salesModalCustomer.name} — Sales History</span>
+                  </h2>
+                  <p className="text-xs text-neutral-400 flex items-center gap-3 mt-0.5">
+                    {salesModalCustomer.phone && <span>📞 {salesModalCustomer.phone}</span>}
+                    <span>{customerSales.length} Sales Found</span>
+                    <span className="text-orange-400 font-bold">
+                      Total: Rs. {salesTotalSpent.toLocaleString()}
+                    </span>
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSalesModalCustomer(null)}
+                className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-[#252532]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+              {loadingSales ? (
+                <div className="py-12 text-center text-neutral-400">
+                  <RefreshCw className="w-6 h-6 animate-spin mx-auto text-orange-400 mb-2" />
+                  Loading customer sales...
+                </div>
+              ) : customerSales.length === 0 ? (
+                <div className="py-12 text-center text-neutral-500 space-y-2">
+                  <Receipt className="w-10 h-10 mx-auto text-neutral-600 opacity-50" />
+                  <p className="text-sm font-semibold text-neutral-300">No sales recorded for this customer yet.</p>
+                  <p className="text-xs text-neutral-500">
+                    When you select "{salesModalCustomer.name}" in POS Billing and settle an order, it will appear here.
+                  </p>
+                </div>
+              ) : (
+                customerSales.map((sale) => (
+                  <div
+                    key={sale._id}
+                    className="bg-[#1C1C24] border border-[#2B2B38] rounded-xl p-4 space-y-3 hover:border-orange-500/40 transition-colors"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#282834]">
+                      <div className="flex items-center gap-2.5">
+                        <span className="px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/30 text-xs font-black">
+                          #{sale.saleNumber}
+                        </span>
+                        <span className="text-xs font-bold text-white bg-[#242432] px-2.5 py-1 rounded-lg">
+                          {sale.orderType || 'POS'} • {sale.tableNameSnapshot || 'Takeaway'}
+                        </span>
+                        <span className="text-xs text-neutral-400 flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {new Date(sale.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md flex items-center gap-1">
+                          <CreditCard className="w-3 h-3" />
+                          {sale.paymentMethod || 'CASH'}
+                        </span>
+                        <span className="text-base font-black text-[#FF6B00]">
+                          Rs. {(sale.total || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      {(sale.items || []).map((item, idx) => (
+                        <div key={idx} className="flex justify-between items-center text-xs text-neutral-300">
+                          <span>
+                            <span className="font-bold text-white">{item.quantity}x</span> {item.name}
+                          </span>
+                          <span className="text-neutral-400 font-medium">
+                            Rs. {(item.total || item.price * item.quantity || 0).toLocaleString()}
+                          </span>
+                        </div>
+                      ))}
+                      {sale.discount > 0 && (
+                        <div className="flex justify-between items-center text-xs text-emerald-400 pt-1">
+                          <span>Discount</span>
+                          <span>- Rs. {sale.discount.toLocaleString()}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -176,9 +176,53 @@ const deleteCustomer = async (req, res) => {
   }
 };
 
+// @desc    Get all sales for a specific customer
+// @route   GET /api/customers/:id/sales
+// @access  Private (Staff)
+const getCustomerSales = async (req, res) => {
+  try {
+    const customer = localDataService.getCustomerById(req.params.id);
+    if (!customer) {
+      return res.status(404).json({ success: false, message: 'Customer not found' });
+    }
+
+    const custId = String(customer._id);
+    const custName = (customer.name || '').trim().toLowerCase();
+    const custPhone = (customer.phone || '').trim();
+
+    const allSales = localDataService.getSales({});
+    const customerSales = allSales
+      .filter((s) => {
+        if (s.customerId && String(s.customerId) === custId) return true;
+        if (custPhone && s.customerPhone && s.customerPhone.trim() === custPhone) return true;
+        if (custName && s.customerName && s.customerName.trim().toLowerCase() === custName) return true;
+        if (
+          custName &&
+          s.tableNameSnapshot &&
+          s.tableNameSnapshot.toLowerCase().includes(`(${custName})`)
+        ) {
+          return true;
+        }
+        return false;
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    res.json({
+      success: true,
+      customer,
+      count: customerSales.length,
+      totalSpent: customerSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0),
+      sales: customerSales,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   getCustomers,
   getCustomerById,
+  getCustomerSales,
   createCustomer,
   updateCustomer,
   deleteCustomer,

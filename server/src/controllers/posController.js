@@ -366,6 +366,22 @@ const settleTable = async (req, res) => {
       });
     }
 
+    const resolvedCustomerName = req.body.customerName || (orders.find((o) => o.customerName)?.customerName) || '';
+    const resolvedCustomerPhone = req.body.customerPhone || (orders.find((o) => o.customerPhone)?.customerPhone) || '';
+    let resolvedCustomerId = req.body.customerId || (orders.find((o) => o.customerId)?.customerId) || null;
+    if (resolvedCustomerName && resolvedCustomerName.trim()) {
+      try {
+        const cust = localDataService.findOrCreateCustomer({
+          name: resolvedCustomerName,
+          phone: resolvedCustomerPhone,
+          orderAmount: finalTotal,
+        });
+        if (cust && !resolvedCustomerId) resolvedCustomerId = cust._id;
+      } catch (e) {
+        console.warn('Customer tracking on sale failed:', e.message);
+      }
+    }
+
     const saleNumber = localDataService.getNextSaleNumber();
 
     // Create Sale record in local computer storage
@@ -374,6 +390,9 @@ const settleTable = async (req, res) => {
       orderType: orderType || (table ? 'DINE_IN' : 'TAKEAWAY'),
       tableId: table ? table._id : undefined,
       tableNameSnapshot,
+      customerId: resolvedCustomerId,
+      customerName: resolvedCustomerName,
+      customerPhone: resolvedCustomerPhone,
       orderIds,
       orderNumbers,
       items: itemsSnapshot,
@@ -414,21 +433,6 @@ const settleTable = async (req, res) => {
 
     // Deduct grocery stock if any grocery items were sold
     await deductGroceryStockForOrders(orders);
-
-    // Update customer metrics if customerName is attached
-    const resolvedCustomerName = req.body.customerName || (orders.find((o) => o.customerName)?.customerName);
-    const resolvedCustomerPhone = req.body.customerPhone || (orders.find((o) => o.customerPhone)?.customerPhone);
-    if (resolvedCustomerName && resolvedCustomerName.trim()) {
-      try {
-        localDataService.findOrCreateCustomer({
-          name: resolvedCustomerName,
-          phone: resolvedCustomerPhone,
-          orderAmount: finalTotal,
-        });
-      } catch (e) {
-        console.warn('Customer tracking on sale failed:', e.message);
-      }
-    }
 
     // Update MongoDB Table status back to AVAILABLE if applicable
     if (table) {
